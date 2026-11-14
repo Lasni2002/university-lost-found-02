@@ -16,6 +16,7 @@ public class ItemController {
 
     private final ItemService itemService;
 
+
     @PostMapping("/add")
     public ResponseEntity<?> addItem(@RequestBody ItemRequest request, @RequestParam Long userId) {
         try {
@@ -26,19 +27,34 @@ public class ItemController {
         }
     }
 
-
     @GetMapping("/all")
     public ResponseEntity<List<Item>> getAllItems(
             @RequestParam(required = false) String type,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String color) {
 
-
         if (type != null || category != null || color != null) {
             return ResponseEntity.ok(itemService.getFilteredItems(type, category, color));
         }
-
-
         return ResponseEntity.ok(itemService.getAllItems());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getItemById(@PathVariable Long id) {
+        try {
+            return ResponseEntity.ok(itemService.getItemById(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteItem(@PathVariable Long id) {
+        try {
+            itemService.deleteItem(id);
+            return ResponseEntity.ok("Item deleted successfully!");
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 }

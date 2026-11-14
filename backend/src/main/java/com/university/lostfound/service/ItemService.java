@@ -17,6 +17,7 @@ public class ItemService {
     private final ItemRepository itemRepository;
     private final UserRepository userRepository;
 
+
     public Item addItem(ItemRequest request, Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found!"));
@@ -37,11 +38,11 @@ public class ItemService {
         return itemRepository.save(item);
     }
 
+
     public List<Item> getAllItems() {
         return itemRepository.findAll();
     }
 
-    // Filter කරන විට යන Logic එක
     public List<Item> getFilteredItems(String type, String category, String color) {
         if (type != null && !type.isEmpty() && category != null && !category.isEmpty() && color != null && !color.isEmpty()) {
             return itemRepository.findByTypeAndCategoryAndColor(type, category, color);
@@ -59,5 +60,18 @@ public class ItemService {
             return itemRepository.findByColor(color);
         }
         return itemRepository.findAll();
+    }
+
+
+    public Item getItemById(Long id) {
+        return itemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Item not found!"));
+    }
+
+    public void deleteItem(Long id) {
+        if (!itemRepository.existsById(id)) {
+            throw new RuntimeException("Item not found!");
+        }
+        itemRepository.deleteById(id);
     }
 }
