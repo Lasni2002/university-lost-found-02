@@ -39,4 +39,13 @@ public class ClaimController {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
+
+    @PutMapping("/{claimId}/reject")
+    public ResponseEntity<?> rejectClaim(@PathVariable Long claimId, @RequestParam Long adminId) {
+        try {
+            return ResponseEntity.ok(claimService.rejectClaim(claimId, adminId));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
 }

@@ -1,100 +1,386 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Box, 
-  Grid, 
-  Card, 
-  CardContent, 
-  Typography, 
-  Button 
+
+import React, { useEffect, useState } from 'react';
+
+import {
+  Box,
+  Typography,
+  Card,
+  Button,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+
+import {
+  ReportProblemOutlined,
+  Inventory2Outlined,
+  AssignmentOutlined,
+  CheckCircleOutlineRounded,
+  SearchRounded,
+  RefreshRounded,
+  ArrowForwardRounded,
+} from '@mui/icons-material';
+
+import {
+  Link as RouterLink,
+  useNavigate,
+} from 'react-router-dom';
+
+import axiosClient from '../api/axiosClient';
+
+const statsConfig = [
+  {
+    key: 'myLostItems',
+    title: 'Lost Items',
+    icon: ReportProblemOutlined,
+    bg: '#FFF1E2',
+    color: '#B76A16',
+  },
+  {
+    key: 'myFoundItems',
+    title: 'Found Items',
+    icon: Inventory2Outlined,
+    bg: '#E8F8EE',
+    color: '#15803D',
+  },
+  {
+    key: 'activeClaims',
+    title: 'Active Claims',
+    icon: AssignmentOutlined,
+    bg: '#EEE6FF',
+    color: '#7155D9',
+  },
+  {
+    key: 'recoveredItems',
+    title: 'Recovered Items',
+    icon: CheckCircleOutlineRounded,
+    bg: '#E6F2FF',
+    color: '#2476AE',
+  },
+];
+
+const actions = [
+  {
+    title: 'Report Lost Item',
+    path: '/report-lost',
+    icon: ReportProblemOutlined,
+  },
+  {
+    title: 'Report Found Item',
+    path: '/report-found',
+    icon: Inventory2Outlined,
+  },
+  {
+    title: 'Browse Items',
+    path: '/browse',
+    icon: SearchRounded,
+  },
+  {
+    title: 'My Reports',
+    path: '/my-reports',
+    icon: AssignmentOutlined,
+  },
+];
 
 const Dashboard = () => {
   const navigate = useNavigate();
+
   const [user, setUser] = useState(null);
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    } else {
-      navigate('/login');
+    const controller = new AbortController();
+
+    let currentUser;
+
+    try {
+      currentUser = JSON.parse(
+        localStorage.getItem('user') || 'null'
+      );
+    } catch {
+      currentUser = null;
     }
-  }, [navigate]);
+
+    if (!currentUser?.userId) {
+      navigate('/login', { replace: true });
+      return () => controller.abort();
+    }
+
+    setUser(currentUser);
+
+    const loadStats = async () => {
+      setLoading(true);
+      setError('');
+      setStats(null);
+
+      try {
+        const response = await axiosClient.get(
+          `/dashboard/stats/${encodeURIComponent(
+            currentUser.userId
+          )}`,
+          { signal: controller.signal }
+        );
+
+        if (
+          !response.data ||
+          typeof response.data !== 'object' ||
+          Array.isArray(response.data)
+        ) {
+          throw new Error('Invalid statistics response');
+        }
+
+        if (!controller.signal.aborted) {
+          setStats(response.data);
+        }
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+
+        setError('Unable to load dashboard statistics.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadStats();
+
+    return () => controller.abort();
+  }, [navigate, refreshKey]);
+
+  if (!user) return null;
+
+  const firstName =
+    user.fullName?.trim().split(/\s+/)[0] ||
+    'Student';
 
   return (
-    // මේ Box එකෙන් තමයි පිටුව පුරාම විහිදෙන්නේ
-    <Box sx={{ width: '100%' }}>
-      
-      {/* Welcome Banner */}
-      <Card sx={{ 
-        mb: 4, 
-        background: 'linear-gradient(135deg, #163B65 0%, #2878C8 100%)', 
-        color: 'white', 
-        borderRadius: 3,
-        boxShadow: '0 10px 30px rgba(22,59,101,0.2)'
-      }}>
-        <CardContent sx={{ p: { xs: 3, md: 5 } }}> {/* ඇතුලේ ඉඩ වැඩි කළා */}
-          <Typography variant="h3" sx={{ fontWeight: 'bold', mb: 2 }}>
-            Welcome back, {user?.fullName?.split(' ')[0] || 'Student'}! 👋
-          </Typography>
-          <Typography variant="h6" sx={{ opacity: 0.9, mb: 4, fontWeight: 400 }}>
-            What would you like to do today? Lost an item or found something?
-          </Typography>
-          <Button 
-            variant="contained" 
-            size="large"
-            sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: '#F4F7FB' }, mr: 2, fontWeight: 'bold', px: 4, py: 1.5 }}
-            onClick={() => navigate('/report-lost')}
-          >
-            Report Lost Item
-          </Button>
-          <Button 
-            variant="outlined" 
-            size="large"
-            sx={{ color: 'white', borderColor: 'white', '&:hover': { borderColor: '#F4F7FB', bgcolor: 'rgba(255,255,255,0.1)' }, px: 4, py: 1.5 }}
-            onClick={() => navigate('/report-found')}
-          >
-            Report Found Item
-          </Button>
-        </CardContent>
-      </Card>
+    <Box
+      className="findora-fade-in"
+      sx={{ pb: 4 }}
+    >
+      {/* HEADER */}
 
-      {/* Summary Cards */}
-      <Grid container spacing={3}>
-        {[
-          { title: 'My Lost Items', count: 0, color: '#FFEBEE', textColor: 'error.main' },
-          { title: 'My Found Items', count: 0, color: '#E3F2FD', textColor: 'secondary.main' },
-          { title: 'Active Claims', count: 0, color: '#FFF3E0', textColor: 'warning.main' },
-          { title: 'Recovered Items', count: 0, color: '#E8F5E9', textColor: 'success.main' },
-        ].map((card, index) => (
-          <Grid item xs={12} sm={6} md={3} key={index}>
-            <Card sx={{ 
-              borderRadius: 3, 
-              height: '100%',
-              transition: 'all 0.3s', 
-              '&:hover': { transform: 'translateY(-5px)', boxShadow: '0 15px 30px rgba(22,59,101,0.1)' } 
-            }}>
-              <CardContent sx={{ p: 4 }}> {/* කාඩ් එකේ ඉඩ වැඩි කළා */}
-                <Box sx={{ 
-                  width: 60, height: 60, 
-                  bgcolor: card.color, 
-                  borderRadius: '50%', 
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', 
-                  mb: 3 
-                }}>
-                  <Typography variant="h4" sx={{ color: card.textColor, fontWeight: 'bold' }}>
-                    {card.count}
-                  </Typography>
-                </Box>
-                <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>
-                  {card.title}
-                </Typography>
-              </CardContent>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          mb: 4,
+        }}
+      >
+        <Box>
+          <Typography
+            sx={{
+              fontSize: 27,
+              fontWeight: 800,
+              color: '#30244F',
+            }}
+          >
+            My Dashboard
+          </Typography>
+
+          <Typography
+            sx={{
+              color: '#786C8B',
+              fontSize: 14,
+              mt: 0.5,
+            }}
+          >
+            Welcome back, {firstName}!
+          </Typography>
+        </Box>
+
+        <Button
+          variant="outlined"
+          startIcon={<RefreshRounded />}
+          disabled={loading}
+          onClick={() =>
+            setRefreshKey((prev) => prev + 1)
+          }
+          sx={{
+            borderRadius: '10px',
+          }}
+        >
+          Refresh
+        </Button>
+      </Box>
+
+      {/* ERROR */}
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+
+      {/* STATISTICS */}
+
+      <Typography
+        sx={{
+          fontSize: 18,
+          fontWeight: 800,
+          color: '#30244F',
+          mb: 2,
+        }}
+      >
+        Overview
+      </Typography>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, 1fr)',
+          gap: 2.5,
+          mb: 4,
+          '@media (max-width: 1100px)': {
+            gridTemplateColumns: 'repeat(2, 1fr)',
+          },
+        }}
+      >
+        {statsConfig.map((item) => {
+          const Icon = item.icon;
+
+          const value = stats?.[item.key];
+
+          const count =
+            value != null &&
+            Number.isSafeInteger(Number(value)) &&
+            Number(value) >= 0
+              ? Number(value).toLocaleString()
+              : '—';
+
+          return (
+            <Card
+              key={item.key}
+              sx={{
+                p: 3,
+                bgcolor: item.bg,
+                borderRadius: '16px',
+                boxShadow: 'none',
+              }}
+            >
+              <Icon
+                sx={{
+                  fontSize: 30,
+                  color: item.color,
+                  mb: 2,
+                }}
+              />
+
+              <Typography
+                sx={{
+                  fontSize: 30,
+                  fontWeight: 900,
+                  color: '#30244F',
+                  mb: 0.5,
+                }}
+              >
+                {loading ? (
+                  <CircularProgress size={23} />
+                ) : (
+                  count
+                )}
+              </Typography>
+
+              <Typography
+                sx={{
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: '#30244F',
+                }}
+              >
+                {item.title}
+              </Typography>
             </Card>
-          </Grid>
-        ))}
-      </Grid>
+          );
+        })}
+      </Box>
+
+      {/* QUICK ACTIONS */}
+
+      <Typography
+        sx={{
+          fontSize: 18,
+          fontWeight: 800,
+          color: '#30244F',
+          mb: 2,
+        }}
+      >
+        Quick Actions
+      </Typography>
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(2, 1fr)',
+          gap: 2.5,
+        }}
+      >
+        {actions.map((action) => {
+          const Icon = action.icon;
+
+          return (
+            <Card
+              key={action.path}
+              sx={{
+                p: 3,
+                borderRadius: '15px',
+                bgcolor: '#FCFAFF',
+                border: '1px solid #E3DCF0',
+                boxShadow: 'none',
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  mb: 2,
+                }}
+              >
+                <Icon
+                  sx={{
+                    color: '#7155D9',
+                    fontSize: 27,
+                  }}
+                />
+
+                <Typography
+                  sx={{
+                    fontSize: 15,
+                    fontWeight: 800,
+                    color: '#30244F',
+                  }}
+                >
+                  {action.title}
+                </Typography>
+              </Box>
+
+              <Button
+                component={RouterLink}
+                to={action.path}
+                variant="outlined"
+                endIcon={<ArrowForwardRounded />}
+                size="small"
+                sx={{
+                  borderRadius: '9px',
+                  fontWeight: 700,
+                }}
+              >
+                Open
+              </Button>
+            </Card>
+          );
+        })}
+      </Box>
     </Box>
   );
 };

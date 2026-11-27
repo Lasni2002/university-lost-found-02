@@ -1,160 +1,444 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Container, Grid, Typography, Button, Chip, Card, CardMedia, CircularProgress, Divider, Paper } from '@mui/material';
-import { useParams, useNavigate } from 'react-router-dom';
-import { LocationOn, CalendarMonth, Person, ArrowBack, CheckCircle } from '@mui/icons-material';
+
+import React, { useEffect, useState } from 'react';
+
+import {
+  Box,
+  Typography,
+  Card,
+  Button,
+  Chip,
+  CircularProgress,
+  Alert,
+  Divider,
+} from '@mui/material';
+
+import {
+  ArrowBackRounded,
+  ImageOutlined,
+  LocationOnOutlined,
+  CalendarTodayOutlined,
+} from '@mui/icons-material';
+
+import { Link, useParams } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
 
+const COLORS = {
+  primary: '#7155D9',
+  dark: '#30244F',
+  muted: '#786C8B',
+  paper: '#FCFAFF',
+  border: '#E3DCF0',
+  lavender: '#EEE6FF',
+};
+
+// GET IMAGE URL
+const getImageUrl = (imageUrl) => {
+  if (!imageUrl || typeof imageUrl !== 'string') {
+    return '';
+  }
+
+  const url = imageUrl.trim();
+
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  if (url.startsWith('//')) return '';
+
+  const apiBase = axiosClient.defaults.baseURL || '/api';
+
+  const backendOrigin = new URL(
+    apiBase,
+    window.location.origin
+  ).origin;
+
+  if (url.startsWith('/')) {
+    return `${backendOrigin}${url}`;
+  }
+
+  if (/^(uploads|images)\//i.test(url)) {
+    return `${backendOrigin}/${url}`;
+  }
+
+  return '';
+};
+
+// ITEM PHOTO
+const ItemPhoto = ({ imageUrl, name }) => {
+  const [failedSrc, setFailedSrc] = useState('');
+
+  const src = getImageUrl(imageUrl);
+  const showImage = src && failedSrc !== src;
+
+  return (
+    <Box
+      sx={{
+        width: '100%',
+        height: 350,
+        bgcolor: '#F3EFFB',
+        borderRadius: '14px',
+        border: `1px solid ${COLORS.border}`,
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {showImage ? (
+        <Box
+          component="img"
+          src={src}
+          alt={name || 'Item photo'}
+          onError={() => setFailedSrc(src)}
+          sx={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            p: 2,
+          }}
+        />
+      ) : (
+        <Box textAlign="center">
+          <ImageOutlined
+            sx={{
+              fontSize: 65,
+              color: '#B2A0DD',
+              mb: 1,
+            }}
+          />
+          <Typography
+            color={COLORS.muted}
+            fontSize={13}
+          >
+            No Photo Available
+          </Typography>
+        </Box>
+      )}
+    </Box>
+  );
+};
+
+// DETAIL FIELD
+const DetailField = ({ label, value, icon }) => (
+  <Box
+    sx={{
+      py: 1.5,
+      borderBottom: '1px solid #EEE8F5',
+    }}
+  >
+    <Typography
+      sx={{
+        fontSize: 12,
+        color: COLORS.muted,
+        mb: 0.8,
+      }}
+    >
+      {label}
+    </Typography>
+
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+      }}
+    >
+      {icon}
+
+      <Typography
+        sx={{
+          fontSize: 14,
+          fontWeight: 600,
+          color: COLORS.dark,
+          overflowWrap: 'anywhere',
+        }}
+      >
+        {value || 'Not provided'}
+      </Typography>
+    </Box>
+  </Box>
+);
+
 const ItemDetails = () => {
-  const { id } = useParams(); // URL එකෙන් Item ID එක ගන්නවා
-  const navigate = useNavigate();
+  const { id } = useParams();
+
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
 
+  // FETCH ITEM DETAILS
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchItem = async () => {
+      setLoading(true);
+      setError('');
+      setItem(null);
+
       try {
-        // මෙතන අපි අපේ Backend එකෙන් අදාළ Item එක ගන්නවා (මේ Endpoint එක අපි හදන්න ඕනේ)
-        const response = await axiosClient.get(`/items/${id}`);
-        setItem(response.data);
+        const response = await axiosClient.get(
+          `/items/${encodeURIComponent(id)}`,
+          {
+            signal: controller.signal,
+          }
+        );
+
+        if (!controller.signal.aborted) {
+          setItem(response.data);
+        }
       } catch (err) {
-        console.error("Error fetching item:", err);
-        setError(true);
+        if (
+          controller.signal.aborted ||
+          err.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+
+        setError('Unable to load item details.');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
+
     fetchItem();
+
+    return () => controller.abort();
   }, [id]);
 
   if (loading) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', bgcolor: '#F4F7FB' }}>
-        <CircularProgress size={60} />
+      <Box textAlign="center" py={8}>
+        <CircularProgress
+          sx={{ color: COLORS.primary }}
+        />
       </Box>
     );
   }
 
   if (error || !item) {
     return (
-      <Box sx={{ textAlign: 'center', py: 10, bgcolor: '#F4F7FB', minHeight: '100vh' }}>
-        <Typography variant="h4" color="error">Item not found!</Typography>
-        <Button variant="contained" onClick={() => navigate('/browse')} sx={{ mt: 3 }}>Back to Browse</Button>
-      </Box>
+      <Alert severity="error">
+        {error || 'Item not found.'}
+      </Alert>
     );
   }
 
+  const isFound =
+    String(item.type).toUpperCase() === 'FOUND';
+
+  const isActive =
+    String(item.status).toUpperCase() === 'ACTIVE';
+
+  const canClaim =
+    isFound && isActive && item.itemId != null;
+
+  const details = [
+    {
+      label: 'Category',
+      value: item.category,
+    },
+    {
+      label: 'Brand',
+      value: item.brand,
+    },
+    {
+      label: 'Color',
+      value: item.color,
+    },
+    {
+      label: 'Location',
+      value: item.location,
+      icon: (
+        <LocationOnOutlined
+          sx={{ fontSize: 17, color: COLORS.primary }}
+        />
+      ),
+    },
+    {
+      label: 'Date',
+      value: item.itemDate,
+      icon: (
+        <CalendarTodayOutlined
+          sx={{ fontSize: 15, color: COLORS.primary }}
+        />
+      ),
+    },
+    {
+      label: 'Status',
+      value: item.status,
+    },
+  ];
+
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#F4F7FB', py: 6 }}>
-      <Container maxWidth="lg">
-        <Button 
-          startIcon={<ArrowBack />} 
-          onClick={() => navigate('/browse')} 
-          sx={{ mb: 4, color: 'text.secondary', fontWeight: 600 }}
+    <Box
+      className="findora-fade-in"
+      sx={{
+        maxWidth: 1100,
+        mx: 'auto',
+        pb: 4,
+      }}
+    >
+      {/* BACK BUTTON */}
+
+      <Button
+        component={Link}
+        to="/browse"
+        startIcon={<ArrowBackRounded />}
+        sx={{
+          mb: 3,
+          fontWeight: 700,
+          color: COLORS.primary,
+        }}
+      >
+        Back to Browse
+      </Button>
+
+      {/* MAIN CARD */}
+
+      <Card
+        sx={{
+          p: 4,
+          bgcolor: COLORS.paper,
+          border: `1px solid ${COLORS.border}`,
+          borderRadius: '18px',
+          boxShadow: 'none',
+        }}
+      >
+        {/* TWO COLUMN LAYOUT */}
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns:
+              'minmax(0, 1fr) minmax(0, 1.15fr)',
+            gap: 4,
+            alignItems: 'start',
+
+            '@media (max-width: 850px)': {
+              gridTemplateColumns: '1fr',
+            },
+          }}
         >
-          Back to Browse
-        </Button>
+          {/* LEFT - ITEM PHOTO */}
 
-        <Paper sx={{ borderRadius: 4, overflow: 'hidden', boxShadow: '0 10px 30px rgba(22,59,101,0.1)' }}>
-          <Grid container>
-            
-            {/* පින්තූරය පෙන්නන කොටස */}
-            <Grid item xs={12} md={6}>
-              <Box sx={{ height: '100%', minHeight: { xs: 300, md: 500 }, bgcolor: '#E5EAF2' }}>
-                <CardMedia
-                  component="img"
-                  image={item.imageUrl && item.imageUrl.startsWith('http') ? item.imageUrl : 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80'}
-                  alt={item.name}
-                  sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          <Box>
+            <ItemPhoto
+              imageUrl={item.imageUrl}
+              name={item.name}
+            />
+          </Box>
+
+          {/* RIGHT - ITEM DETAILS */}
+
+          <Box>
+            {/* ITEM TYPE */}
+
+            <Chip
+              label={isFound ? 'FOUND' : 'LOST'}
+              size="small"
+              sx={{
+                mb: 2,
+                bgcolor: isFound
+                  ? '#E8F8EE'
+                  : COLORS.lavender,
+                color: isFound
+                  ? '#15803D'
+                  : COLORS.primary,
+                fontWeight: 800,
+                px: 1,
+              }}
+            />
+
+            {/* ITEM NAME */}
+
+            <Typography
+              sx={{
+                fontSize: 27,
+                fontWeight: 900,
+                color: COLORS.dark,
+                mb: 2,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {item.name || 'Unnamed Item'}
+            </Typography>
+
+            {/* DETAILS GRID */}
+
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                columnGap: 3,
+                rowGap: 0.5,
+              }}
+            >
+              {details.map((detail) => (
+                <DetailField
+                  key={detail.label}
+                  label={detail.label}
+                  value={detail.value}
+                  icon={detail.icon}
                 />
-              </Box>
-            </Grid>
+              ))}
+            </Box>
 
-            {/* විස්තර පෙන්නන කොටස */}
-            <Grid item xs={12} md={6}>
-              <Box sx={{ p: { xs: 4, md: 6 }, display: 'flex', flexDirection: 'column', height: '100%' }}>
-                
-                <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-                  <Chip 
-                    label={item.type} 
-                    color={item.type === 'LOST' ? 'error' : 'success'} 
-                    sx={{ fontWeight: 'bold' }}
-                  />
-                  <Chip 
-                    label={item.category} 
-                    variant="outlined" 
-                    color="primary"
-                  />
-                </Box>
+            {/* CLAIM BUTTON */}
 
-                <Typography variant="h3" sx={{ fontWeight: 800, color: 'primary.main', mb: 2 }}>
-                  {item.name}
-                </Typography>
+            {canClaim && (
+              <Button
+                component={Link}
+                to={`/claim/${item.itemId}`}
+                variant="contained"
+                sx={{
+                  mt: 3,
+                  bgcolor: COLORS.primary,
+                  borderRadius: '10px',
+                  px: 3,
+                  py: 1.2,
+                  fontWeight: 700,
 
-                <Typography variant="body1" color="text.secondary" sx={{ mb: 4, lineHeight: 1.8 }}>
-                  {item.description || 'No detailed description provided for this item.'}
-                </Typography>
+                  '&:hover': {
+                    bgcolor: '#5D43C5',
+                  },
+                }}
+              >
+                Claim This Item
+              </Button>
+            )}
+          </Box>
+        </Box>
 
-                <Divider sx={{ mb: 4 }} />
+        {/* DESCRIPTION */}
 
-                <Grid container spacing={3} sx={{ mb: 5 }}>
-                  <Grid item xs={12} sm={6}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary' }}>
-                      <LocationOn color="primary" />
-                      <Box>
-                        <Typography variant="caption" display="block">Location</Typography>
-                        <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>{item.location}</Typography>
-                      </Box>
-                    </Box>
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary' }}>
-                      <CalendarMonth color="primary" />
-                      <Box>
-                        <Typography variant="caption" display="block">Date Reported</Typography>
-                        <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>{item.itemDate}</Typography>
-                      </Box>
-                    </Box>
-                  </Grid>
-                  <Grid item xs={12} sm={6}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, color: 'text.secondary' }}>
-                      <Person color="primary" />
-                      <Box>
-                        <Typography variant="caption" display="block">Reported By</Typography>
-                        <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>{item.user?.fullName || 'Unknown'}</Typography>
-                      </Box>
-                    </Box>
-                  </Grid>
-                </Grid>
+        <Divider sx={{ my: 4, borderColor: COLORS.border }} />
 
-                {/* Claim Button එක (FOUND එකක් නම් විතරයි) */}
-                {item.type === 'FOUND' && item.status === 'ACTIVE' && (
-                  <Button 
-                    variant="contained" 
-                    color="primary" 
-                    size="large" 
-                    fullWidth
-                    startIcon={<CheckCircle />}
-                    onClick={() => navigate(`/claim/${item.itemId}`)}
-                    sx={{ mt: 'auto', py: 2, fontSize: '1.1rem', fontWeight: 'bold', borderRadius: 2 }}
-                  >
-                    Claim This Item
-                  </Button>
-                )}
+        <Box>
+          <Typography
+            sx={{
+              fontSize: 17,
+              fontWeight: 800,
+              color: COLORS.dark,
+              mb: 1.5,
+            }}
+          >
+            Description
+          </Typography>
 
-                {item.status === 'RETURNED' && (
-                  <Box sx={{ mt: 'auto', p: 2, bgcolor: '#E8F5E9', borderRadius: 2, textAlign: 'center' }}>
-                    <Typography variant="h6" color="success.main" sx={{ fontWeight: 'bold' }}>
-                      ✅ This item has been returned to its owner.
-                    </Typography>
-                  </Box>
-                )}
-
-              </Box>
-            </Grid>
-          </Grid>
-        </Paper>
-      </Container>
+          <Typography
+            sx={{
+              fontSize: 14,
+              lineHeight: 1.8,
+              color: COLORS.muted,
+              whiteSpace: 'pre-wrap',
+            }}
+          >
+            {item.description || 'No description provided.'}
+          </Typography>
+        </Box>
+      </Card>
     </Box>
   );
 };

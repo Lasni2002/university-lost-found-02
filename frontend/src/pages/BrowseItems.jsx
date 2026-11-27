@@ -1,174 +1,480 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Box, 
-  Container, 
-  Typography, 
-  Grid, 
-  Card, 
-  CardMedia, 
-  CardContent, 
-  Button, 
-  TextField, 
-  MenuItem,
+
+import React, { useEffect, useState } from 'react';
+
+import {
+  Box,
+  Typography,
+  Card,
+  TextField,
+  Button,
   Chip,
-  CircularProgress
+  CircularProgress,
+  Alert,
+  MenuItem,
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+
+import {
+  ImageOutlined,
+  LocationOnOutlined,
+  ArrowForwardRounded,
+} from '@mui/icons-material';
+
+import { Link } from 'react-router-dom';
 import axiosClient from '../api/axiosClient';
 
-const BrowseItems = () => {
-  const navigate = useNavigate();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
+const COLORS = {
+  primary: '#7155D9',
+  dark: '#30244F',
+  muted: '#786C8B',
+  border: '#E3DCF0',
+  lost: '#B76A16',
+  lostBg: '#FFF1E2',
+  found: '#15803D',
+  foundBg: '#E8F8EE',
+};
 
-  // ඩේටාබේස් එකෙන් අයිටම්ස් ගන්නවා
+// Convert valid stored URLs/paths to image sources.
+const getImageSrc = (value) => {
+  if (typeof value !== 'string') return '';
+
+  const path = value.trim();
+
+  if (/^https?:\/\//i.test(path)) return path;
+
+  if (path.startsWith('/') && !path.startsWith('//')) {
+    return path;
+  }
+
+  if (/^(uploads|images)\//i.test(path)) {
+    return `/${path}`;
+  }
+
+  return '';
+};
+
+// Thumbnail component
+const ItemPhoto = ({ imageUrl, name }) => {
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
-    fetchItems();
-  }, [filterType, filterCategory]);
+    setFailed(false);
+  }, [imageUrl]);
 
-  const fetchItems = async () => {
-    setLoading(true);
-    try {
-      let url = '/items/all';
-      const params = [];
-      if (filterType) params.push(`type=${filterType}`);
-      if (filterCategory) params.push(`category=${filterCategory}`);
-      if (params.length > 0) url += `?${params.join('&')}`;
-
-      const response = await axiosClient.get(url);
-      setItems(response.data);
-    } catch (error) {
-      console.error("Error fetching items:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const src = getImageSrc(imageUrl);
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#F4F7FB', py: 6 }}>
-      <Container maxWidth="lg">
-        
-        {/* Header & Filters */}
-        <Box sx={{ mb: 6, display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 3 }}>
-          <Box>
-            <Typography variant="h3" color="primary" sx={{ fontWeight: 800, mb: 1 }}>
-              Browse Items
-            </Typography>
-            <Typography variant="body1" color="text.secondary">
-              Search through all reported lost and found items.
-            </Typography>
-          </Box>
-          
-          <Box sx={{ display: 'flex', gap: 2, width: { xs: '100%', md: 'auto' } }}>
-            <TextField 
-              select 
-              label="Type" 
-              value={filterType} 
-              onChange={(e) => setFilterType(e.target.value)} 
-              sx={{ minWidth: 120, bgcolor: 'white' }}
-            >
-              <MenuItem value="">All Types</MenuItem>
-              <MenuItem value="LOST">Lost</MenuItem>
-              <MenuItem value="FOUND">Found</MenuItem>
-            </TextField>
-            <TextField 
-              select 
-              label="Category" 
-              value={filterCategory} 
-              onChange={(e) => setFilterCategory(e.target.value)} 
-              sx={{ minWidth: 150, bgcolor: 'white' }}
-            >
-              <MenuItem value="">All Categories</MenuItem>
-              <MenuItem value="Bag">Bag</MenuItem>
-              <MenuItem value="Phone">Phone</MenuItem>
-              <MenuItem value="Keys">Keys</MenuItem>
-              <MenuItem value="Wallet">Wallet</MenuItem>
-              <MenuItem value="Books">Books</MenuItem>
-              <MenuItem value="ID Card">ID Card</MenuItem>
-            </TextField>
-          </Box>
-        </Box>
+    <Box
+      sx={{
+        width: 100,
+        height: 100,
+        flexShrink: 0,
+        borderRadius: '12px',
+        bgcolor: '#EEE6FF',
+        border: '1px solid #E3DCF0',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {src && !failed ? (
+        <Box
+          component="img"
+          src={src}
+          alt={`${name} photo`}
+          onError={() => setFailed(true)}
+          sx={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+          }}
+        />
+      ) : (
+        <ImageOutlined
+          sx={{
+            fontSize: 34,
+            color: '#A794D5',
+          }}
+        />
+      )}
+    </Box>
+  );
+};
 
-        {/* Items Grid */}
-        {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
-            <CircularProgress size={60} />
-          </Box>
-        ) : items.length === 0 ? (
-          <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h5" color="text.secondary">
-              No items found matching your filters.
-            </Typography>
-            <Button variant="outlined" onClick={() => { setFilterType(''); setFilterCategory(''); }} sx={{ mt: 3 }}>
-              Clear Filters
-            </Button>
-          </Box>
-        ) : (
-          <Grid container spacing={4}>
-            {items.map((item) => (
-              <Grid item xs={12} sm={6} md={4} key={item.itemId}>
-                <Card sx={{ 
-                  height: '100%', 
-                  display: 'flex', 
+const BrowseItems = () => {
+  const [items, setItems] = useState([]);
+  const [type, setType] = useState('ALL');
+  const [category, setCategory] = useState('ALL');
+  const [search, setSearch] = useState('');
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Fetch items
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchItems = async () => {
+      setLoading(true);
+      setError('');
+
+      try {
+        const params = {};
+
+        if (type !== 'ALL') {
+          params.type = type;
+        }
+
+        if (category !== 'ALL') {
+          params.category = category;
+        }
+
+        const response = await axiosClient.get(
+          '/items/all',
+          {
+            params,
+            signal: controller.signal,
+          }
+        );
+
+        const data = response.data;
+
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.content)
+            ? data.content
+            : Array.isArray(data?.items)
+              ? data.items
+              : null;
+
+        if (!list) {
+          throw new Error('Invalid items response');
+        }
+
+        if (!controller.signal.aborted) {
+          setItems(list);
+        }
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+
+        console.error('Browse items error:', err);
+        setError('Unable to load items.');
+        setItems([]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchItems();
+
+    return () => controller.abort();
+  }, [type, category]);
+
+  // Available categories
+  const categories = [
+    ...new Set(
+      items
+        .map((item) => item.category)
+        .filter(Boolean)
+    ),
+  ].sort();
+
+  // Search
+  const filteredItems = items.filter((item) => {
+    const text = [
+      item.name,
+      item.category,
+      item.location,
+      item.brand,
+      item.color,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return text.includes(
+      search.trim().toLowerCase()
+    );
+  });
+
+  return (
+    <Box className="findora-fade-in" sx={{ pb: 4 }}>
+      {/* HEADER */}
+
+      <Typography
+        variant="h5"
+        fontWeight={800}
+        color={COLORS.dark}
+        mb={1}
+      >
+        Browse Items
+      </Typography>
+
+      <Typography
+        fontSize={13.5}
+        color={COLORS.muted}
+        mb={3}
+      >
+        Search lost and found items.
+      </Typography>
+
+      {/* FILTER SECTION */}
+
+      <Card
+        sx={{
+          p: 2.5,
+          mb: 3,
+          bgcolor: '#FCFAFF',
+          border: `1px solid ${COLORS.border}`,
+          borderRadius: '14px',
+          boxShadow: 'none',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 2,
+            alignItems: 'center',
+          }}
+        >
+          {/* SEARCH */}
+
+          <TextField
+            fullWidth
+            size="small"
+            label="Search Items"
+            placeholder="Search item name or location"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '10px',
+              },
+            }}
+          />
+
+          {/* TYPE FILTER */}
+
+          <TextField
+            select
+            size="small"
+            label="Type"
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value);
+              setCategory('ALL');
+            }}
+            sx={{ minWidth: 150 }}
+          >
+            <MenuItem value="ALL">All Types</MenuItem>
+            <MenuItem value="LOST">Lost</MenuItem>
+            <MenuItem value="FOUND">Found</MenuItem>
+          </TextField>
+
+          {/* CATEGORY FILTER */}
+
+          <TextField
+            select
+            size="small"
+            label="Category"
+            value={category}
+            onChange={(e) =>
+              setCategory(e.target.value)
+            }
+            sx={{ minWidth: 160 }}
+          >
+            <MenuItem value="ALL">
+              All Categories
+            </MenuItem>
+
+            {category !== 'ALL' &&
+              !categories.includes(category) && (
+                <MenuItem value={category}>
+                  {category}
+                </MenuItem>
+              )}
+
+            {categories.map((c) => (
+              <MenuItem key={c} value={c}>
+                {c}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+      </Card>
+
+      {/* ERROR */}
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+
+      {/* ITEMS GRID */}
+
+      {loading ? (
+        <Box textAlign="center" py={7}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(3, minmax(0, 1fr))',
+            gap: 2.5,
+          }}
+        >
+          {filteredItems.map((item) => {
+            const isFound =
+              String(item.type).toUpperCase() ===
+              'FOUND';
+
+            return (
+              <Card
+                key={item.itemId}
+                sx={{
+                  p: 3,
+                  bgcolor: '#FCFAFF',
+                  border: `1px solid ${COLORS.border}`,
+                  borderRadius: '16px',
+                  boxShadow: 'none',
+                  display: 'flex',
                   flexDirection: 'column',
-                  borderRadius: 3,
-                  transition: 'all 0.3s ease',
-                  '&:hover': { transform: 'translateY(-8px)', boxShadow: '0 15px 30px rgba(22,59,101,0.15)' }
-                }}>
-                  {/* ෆොටෝ එකක් නැත්නම් ලස්සන Default Image එකක් පෙන්නනවා */}
-                  <CardMedia
-                    component="img"
-                    height="220"
-                    image={item.imageUrl && item.imageUrl.startsWith('http') ? item.imageUrl : 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80'} 
-                    alt={item.name}
-                    sx={{ objectFit: 'cover' }}
-                  />
-                  
-                  <CardContent sx={{ flexGrow: 1, p: 3 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                      <Chip 
-                        label={item.type} 
-                        color={item.type === 'LOST' ? 'error' : 'success'}
-                        size="small"
-                        sx={{ fontWeight: 'bold' }}
+                }}
+              >
+                {/* ITEM INFORMATION + PHOTO */}
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: 1.5,
+                    mb: 2.5,
+                    flex: 1,
+                  }}
+                >
+                  {/* LEFT SIDE */}
+
+                  <Box
+                    sx={{
+                      flex: 1,
+                      minWidth: 0,
+                    }}
+                  >
+                    <Chip
+                      size="small"
+                      label={
+                        isFound ? 'FOUND' : 'LOST'
+                      }
+                      sx={{
+                        bgcolor: isFound
+                          ? COLORS.foundBg
+                          : COLORS.lostBg,
+                        color: isFound
+                          ? COLORS.found
+                          : COLORS.lost,
+                        fontWeight: 800,
+                        mb: 2,
+                      }}
+                    />
+
+                    <Typography
+                      sx={{
+                        fontSize: 16,
+                        fontWeight: 800,
+                        color: COLORS.dark,
+                        mb: 1,
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {item.name || 'Unnamed Item'}
+                    </Typography>
+
+                    <Typography
+                      fontSize={13}
+                      color={COLORS.muted}
+                      mb={1}
+                    >
+                      {item.category || 'Other'}
+                    </Typography>
+
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 0.5,
+                      }}
+                    >
+                      <LocationOnOutlined
+                        sx={{
+                          fontSize: 17,
+                          color: COLORS.primary,
+                          flexShrink: 0,
+                        }}
                       />
-                      <Typography variant="body2" color="text.secondary">
-                        {item.itemDate}
+
+                      <Typography
+                        fontSize={12.5}
+                        color={COLORS.muted}
+                        sx={{
+                          overflowWrap: 'anywhere',
+                        }}
+                      >
+                        {item.location || 'No location'}
                       </Typography>
                     </Box>
-                    
-                    <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1 }} noWrap>
-                      {item.name}
-                    </Typography>
-                    
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {item.description || 'No description provided.'}
-                    </Typography>
-                    
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, color: 'text.secondary' }}>
-                      <Typography variant="body2"><strong>Location:</strong> {item.location}</Typography>
-                    </Box>
-                  </CardContent>
-                  
-                  <Box sx={{ p: 3, pt: 0 }}>
-                    <Button 
-                      fullWidth 
-                      variant="contained" 
-                      color="primary"
-                      onClick={() => navigate(`/item/${item.itemId}`)} 
-                    >
-                      View Details
-                    </Button>
                   </Box>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
-        )}
 
-      </Container>
+                  {/* RIGHT SIDE PHOTO */}
+
+                  <ItemPhoto
+                    imageUrl={item.imageUrl}
+                    name={item.name || 'Item'}
+                  />
+                </Box>
+
+                {/* VIEW DETAILS */}
+
+                <Button
+                  component={Link}
+                  to={`/item/${item.itemId}`}
+                  variant="outlined"
+                  size="small"
+                  endIcon={<ArrowForwardRounded />}
+                  disabled={item.itemId == null}
+                  sx={{
+                    alignSelf: 'flex-start',
+                    borderRadius: '9px',
+                    fontWeight: 700,
+                    px: 2,
+                  }}
+                >
+                  View Details
+                </Button>
+              </Card>
+            );
+          })}
+
+          {!error && filteredItems.length === 0 && (
+            <Typography
+              color={COLORS.muted}
+              sx={{ gridColumn: '1 / -1' }}
+            >
+              No items found.
+            </Typography>
+          )}
+        </Box>
+      )}
     </Box>
   );
 };

@@ -1,151 +1,135 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Box, Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText, 
-  Typography, AppBar, Toolbar, Avatar, Divider, IconButton
-} from '@mui/material';
-import { 
-  Dashboard as DashboardIcon, 
-  People, 
-  Assignment, 
-  Search, 
-  Logout,
-  Menu as MenuIcon
-} from '@mui/icons-material';
-import { useNavigate, useLocation, Outlet } from 'react-router-dom';
 
-const drawerWidth = 260;
+import React from 'react';
+import {
+  Box, Typography, Button, Divider
+} from '@mui/material';
+import {
+  DashboardRounded, AssignmentTurnedInOutlined,
+  Inventory2Outlined, LogoutRounded
+} from '@mui/icons-material';
+import {
+  NavLink, Navigate, Outlet, useNavigate
+} from 'react-router-dom';
+
+const menu = [
+  ['Dashboard', '/admin', DashboardRounded],
+  ['Manage Claims', '/admin/claims', AssignmentTurnedInOutlined],
+  ['Manage Items', '/admin/items', Inventory2Outlined]
+];
 
 const AdminLayout = () => {
   const navigate = useNavigate();
-  const location = useLocation(); 
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [user, setUser] = useState(null);
 
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      const parsedUser = JSON.parse(storedUser);
-      if (parsedUser.role !== 'ADMIN') {
-        navigate('/dashboard');
-      }
-      setUser(parsedUser);
-    } else {
-      navigate('/login');
-    }
-  }, [navigate]);
+  let user = null;
+  try {
+    user = JSON.parse(localStorage.getItem('user') || 'null');
+  } catch {
+    user = null;
+  }
 
-  const handleLogout = () => {
+  if (!user?.userId) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const role = String(user.role || '')
+    .toUpperCase()
+    .replace(/^ROLE_/, '');
+
+  if (role !== 'ADMIN') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const logout = () => {
     localStorage.removeItem('user');
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
-  const menuItems = [
-    { text: 'Admin Dashboard', icon: <DashboardIcon />, path: '/admin' },
-    { text: 'Manage Claims', icon: <Assignment />, path: '/admin/claims' },
-    { text: 'Manage Items', icon: <Search />, path: '/admin/items' },
-    { text: 'Manage Users', icon: <People />, path: '/admin/users' },
-  ];
-
-  const drawerContent = (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ p: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Avatar sx={{ bgcolor: 'error.main', width: 45, height: 45 }}>
-          {user?.fullName?.charAt(0) || 'A'}
-        </Avatar>
-        <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', color: 'error.main' }}>
-            {user?.fullName || 'Admin'}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            ADMIN
-          </Typography>
-        </Box>
-      </Box>
-      <Divider />
-      
-      <List sx={{ px: 2, py: 3, flexGrow: 1 }}>
-        {menuItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          
-          return (
-            <ListItem key={item.text} disablePadding sx={{ mb: 1 }}>
-              <ListItemButton 
-                onClick={() => {
-                  navigate(item.path);
-                  setMobileOpen(false);
-                }}
-                sx={{ 
-                  borderRadius: 2,
-                  bgcolor: isActive ? 'error.main' : 'transparent',
-                  color: isActive ? 'white' : 'text.secondary',
-                  '&:hover': { 
-                    bgcolor: isActive ? 'error.dark' : 'rgba(211,47,47,0.05)' 
-                  }
-                }}
-              >
-                <ListItemIcon sx={{ color: isActive ? 'white' : 'text.secondary', minWidth: 40 }}>
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText 
-                  primary={item.text} 
-                  slotProps={{ primary: { fontWeight: isActive ? 700 : 500 } }} 
-                />
-              </ListItemButton>
-            </ListItem>
-          );
-        })}
-      </List>
-      
-      <Divider />
-      <List sx={{ px: 2, py: 2 }}>
-        <ListItem disablePadding>
-          <ListItemButton onClick={handleLogout} sx={{ borderRadius: 2, color: 'error.main' }}>
-            <ListItemIcon sx={{ color: 'error.main', minWidth: 40 }}>
-              <Logout />
-            </ListItemIcon>
-            <ListItemText primary="Logout" slotProps={{ primary: { fontWeight: 600 } }} />
-          </ListItemButton>
-        </ListItem>
-      </List>
-    </Box>
-  );
-
   return (
-   
-    <Box sx={{ display: 'flex', bgcolor: '#F4F7FB', minHeight: '100vh', overflowX: 'hidden' }}>
-      <AppBar 
-        position="fixed" 
-        sx={{ 
-          width: { sm: `calc(100% - ${drawerWidth}px)` }, 
-          ml: { sm: `${drawerWidth}px` },
-          bgcolor: 'white', color: 'text.primary', boxShadow: '0 2px 10px rgba(0,0,0,0.05)'
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        bgcolor: '#F3EFFB'
+      }}
+    >
+      <Box
+        component="aside"
+        sx={{
+          width: 230,
+          flexShrink: 0,
+          p: 2.5,
+          bgcolor: '#FCFAFF',
+          borderRight: '1px solid #E3DCF0',
+          display: 'flex',
+          flexDirection: 'column'
         }}
       >
-        <Toolbar>
-          <IconButton color="inherit" edge="start" onClick={() => setMobileOpen(!mobileOpen)} sx={{ mr: 2, display: { sm: 'none' } }}>
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 'bold', color: 'error.main' }}>
-            Admin Panel
-          </Typography>
-          <Avatar sx={{ bgcolor: 'error.main', cursor: 'pointer' }}>
-            {user?.fullName?.charAt(0) || 'A'}
-          </Avatar>
-        </Toolbar>
-      </AppBar>
+        <Typography
+          sx={{
+            fontSize: 27,
+            fontWeight: 900,
+            color: '#7155D9',
+            mb: 1
+          }}
+        >
+          Findora
+        </Typography>
 
-      <Box component="nav" sx={{ width: { sm: drawerWidth }, flexShrink: { sm: 0 } }}>
-        <Drawer variant="temporary" open={mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ display: { xs: 'block', sm: 'none' }, '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth } }}>
-          {drawerContent}
-        </Drawer>
-        <Drawer variant="permanent" sx={{ display: { xs: 'none', sm: 'block' }, '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth, borderRight: '1px solid #E5EAF2' } }} open>
-          {drawerContent}
-        </Drawer>
+        <Typography color="#786C8B" fontSize={12} mb={3}>
+          Admin Panel
+        </Typography>
+
+        <Divider sx={{ mb: 2 }} />
+
+        <Box component="nav" sx={{ flex: 1 }}>
+          {menu.map(([label, path, Icon]) => (
+            <Box
+              component={NavLink}
+              key={path}
+              to={path}
+              end={path === '/admin'}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1.5,
+                p: 1.5,
+                mb: 1,
+                color: '#786C8B',
+                fontWeight: 700,
+                fontSize: 13,
+                textDecoration: 'none',
+                borderRadius: '10px',
+                '&.active': {
+                  bgcolor: '#EEE6FF',
+                  color: '#7155D9'
+                },
+                '&:hover': { bgcolor: '#F3EFFB' }
+              }}
+            >
+              <Icon fontSize="small" />
+              {label}
+            </Box>
+          ))}
+        </Box>
+
+        <Divider sx={{ mb: 2 }} />
+
+        <Typography fontWeight={700} fontSize={13} mb={1}>
+          {user.fullName || 'Administrator'}
+        </Typography>
+
+        <Button
+          startIcon={<LogoutRounded />}
+          color="inherit"
+          onClick={logout}
+          sx={{ justifyContent: 'flex-start' }}
+        >
+          Logout
+        </Button>
       </Box>
 
-      
-      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 4 }, width: { sm: `calc(100% - ${drawerWidth}px)` }, mt: 8, overflowX: 'hidden' }}>
-        <Outlet /> 
+      <Box component="main" sx={{ flex: 1, minWidth: 0, p: 4 }}>
+        <Outlet />
       </Box>
     </Box>
   );

@@ -1,183 +1,636 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  Box, Container, Typography, Grid, Card, CardContent, CardMedia, 
-  Button, Tabs, Tab, Chip, IconButton, Dialog, DialogTitle, 
-  DialogContent, DialogContentText, DialogActions, CircularProgress
-} from '@mui/material';
-import { Delete, Edit, Visibility } from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
-import axiosClient from '../api/axiosClient';
 
-const MyReports = () => {
-  const navigate = useNavigate();
-  const [tabValue, setTabValue] = useState(0); // 0 = Lost, 1 = Found
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [deleteId, setDeleteId] = useState(null); // ID of the item to delete
-  
-  const user = JSON.parse(localStorage.getItem('user'));
+import React, { useEffect, useState } from 'react';
+
+import {
+  Box,
+  Typography,
+  Card,
+  TextField,
+  Button,
+  Chip,
+  Alert,
+  CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Tabs,
+  Tab,
+} from '@mui/material';
+
+import {
+  EditOutlined,
+  DeleteOutlineRounded,
+  RefreshRounded,
+  ImageOutlined,
+} from '@mui/icons-material';
+
+import axiosClient from '../api/axiosClient';
+import EditItemModal from './EditItemModal';
+
+const COLORS = {
+  primary: '#7155D9',
+  dark: '#30244F',
+  muted: '#786C8B',
+  border: '#E3DCF0',
+  lost: '#B76A16',
+  lostBg: '#FFF1E2',
+  found: '#15803D',
+  foundBg: '#E8F8EE',
+};
+
+// Only use image URLs or paths that can be served.
+const getImageSrc = (value) => {
+  if (typeof value !== 'string') return '';
+
+  const path = value.trim();
+
+  if (/^https?:\/\//i.test(path)) return path;
+
+  if (path.startsWith('/') && !path.startsWith('//')) {
+    return path;
+  }
+
+  if (/^(uploads|images)\//i.test(path)) {
+    return `/${path}`;
+  }
+
+  return '';
+};
+
+// Small item photo
+const ItemPhoto = ({ imageUrl, name }) => {
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    fetchMyItems();
-  }, []);
+    setFailed(false);
+  }, [imageUrl]);
 
-  const fetchMyItems = async () => {
-    setLoading(true);
-    try {
-      // Fetch all items from the Backend
-      const response = await axiosClient.get('/items/all');
-      // Filter to get only the current user's items
-      const myItems = response.data.filter(item => item.user?.userId === user.userId);
-      setItems(myItems);
-    } catch (error) {
-      console.error("Error fetching items:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    try {
-      // Send Delete Request to the Backend API
-      await axiosClient.delete(`/items/${deleteId}`);
-      
-      alert("Item deleted successfully!");
-      
-      // Re-fetch the items list to remove the deleted item from the UI
-      fetchMyItems(); 
-      setDeleteId(null);
-      
-    } catch (error) {
-      console.error("Error deleting item:", error);
-      alert("Failed to delete item.");
-    }
-  };
-
-  const handleTabChange = (event, newValue) => {
-    setTabValue(newValue);
-  };
-
-  // Filter items based on the selected tab
-  const filteredItems = items.filter(item => 
-    tabValue === 0 ? item.type === 'LOST' : item.type === 'FOUND'
-  );
+  const src = getImageSrc(imageUrl);
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h3" color="primary" sx={{ fontWeight: 800, mb: 1 }}>
-          My Reports
-        </Typography>
-        <Typography variant="body1" color="text.secondary">
-          Manage all the items you have reported.
-        </Typography>
-      </Box>
-
-      {/* Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 4 }}>
-        <Tabs value={tabValue} onChange={handleTabChange} textColor="primary" indicatorColor="primary">
-          <Tab label="Lost Items" sx={{ fontWeight: 'bold', fontSize: '1.1rem' }} />
-          <Tab label="Found Items" sx={{ fontWeight: 'bold', fontSize: '1.1rem' }} />
-        </Tabs>
-      </Box>
-
-      {/* Items Grid */}
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
-          <CircularProgress size={60} />
-        </Box>
-      ) : filteredItems.length === 0 ? (
-        <Box sx={{ textAlign: 'center', py: 10, bgcolor: 'white', borderRadius: 3 }}>
-          <Typography variant="h6" color="text.secondary">
-            You haven't reported any {tabValue === 0 ? 'lost' : 'found'} items yet.
-          </Typography>
-          <Button 
-            variant="contained" 
-            onClick={() => navigate(tabValue === 0 ? '/report-lost' : '/report-found')} 
-            sx={{ mt: 3 }}
-          >
-            Report Now
-          </Button>
-        </Box>
+    <Box
+      sx={{
+        width: 100,
+        height: 100,
+        flexShrink: 0,
+        borderRadius: '12px',
+        bgcolor: '#EEE6FF',
+        border: '1px solid #E3DCF0',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {src && !failed ? (
+        <Box
+          component="img"
+          src={src}
+          alt={`${name} photo`}
+          onError={() => setFailed(true)}
+          sx={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+          }}
+        />
       ) : (
-        <Grid container spacing={3}>
-          {filteredItems.map((item) => (
-            <Grid item xs={12} sm={6} md={4} key={item.itemId}>
-              <Card sx={{ 
-                height: '100%', display: 'flex', flexDirection: 'column', borderRadius: 3,
-                transition: 'all 0.3s', '&:hover': { transform: 'translateY(-5px)', boxShadow: '0 10px 20px rgba(22,59,101,0.1)' }
-              }}>
-                <CardMedia
-                  component="img"
-                  height="160"
-                  image={item.imageUrl && item.imageUrl.startsWith('http') ? item.imageUrl : 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?ixlib=rb-4.0.3&auto=format&fit=crop&w=400&q=80'}
-                  alt={item.name}
-                  sx={{ objectFit: 'cover' }}
-                />
-                <CardContent sx={{ flexGrow: 1, p: 2 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Chip 
-                      label={item.status || 'ACTIVE'} 
-                      color={item.status === 'RETURNED' ? 'success' : 'warning'} 
-                      size="small" 
-                      sx={{ fontWeight: 'bold' }}
-                    />
-                    <Typography variant="caption" color="text.secondary">
-                      {item.itemDate}
-                    </Typography>
-                  </Box>
-                  <Typography variant="h6" sx={{ fontWeight: 'bold' }} noWrap>
-                    {item.name}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    {item.category} • {item.location}
-                  </Typography>
-                </CardContent>
-                
-                {/* Action Buttons */}
-                <Box sx={{ p: 2, pt: 0, display: 'flex', gap: 1 }}>
-                  <Button 
-                    size="small" 
-                    variant="outlined" 
-                    startIcon={<Visibility />}
-                    onClick={() => navigate(`/item/${item.itemId}`)}
-                    sx={{ flex: 1 }}
-                  >
-                    View
-                  </Button>
-                  <IconButton size="small" color="primary" sx={{ border: '1px solid #E5EAF2' }}>
-                    <Edit fontSize="small" />
-                  </IconButton>
-                  <IconButton 
-                    size="small" 
-                    color="error" 
-                    sx={{ border: '1px solid #E5EAF2' }}
-                    onClick={() => setDeleteId(item.itemId)}
-                  >
-                    <Delete fontSize="small" />
-                  </IconButton>
-                </Box>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+        <ImageOutlined
+          sx={{
+            fontSize: 34,
+            color: '#A794D5',
+          }}
+        />
+      )}
+    </Box>
+  );
+};
+
+const MyReports = () => {
+  const [items, setItems] = useState([]);
+  const [tab, setTab] = useState('ALL');
+  const [search, setSearch] = useState('');
+
+  const [editItem, setEditItem] = useState(null);
+  const [deleteItem, setDeleteItem] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+
+  const [error, setError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  // Logged-in user
+  let user = null;
+
+  try {
+    user = JSON.parse(
+      localStorage.getItem('user') || 'null'
+    );
+  } catch {
+    user = null;
+  }
+
+  const userId = user?.userId;
+
+  // Fetch reports
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchReports = async () => {
+      if (userId == null) {
+        setItems([]);
+        setError('Please log in to view your reports.');
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError('');
+
+      try {
+        const response = await axiosClient.get(
+          '/items/all',
+          { signal: controller.signal }
+        );
+
+        const data = response.data;
+
+        const allItems = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.content)
+            ? data.content
+            : Array.isArray(data?.items)
+              ? data.items
+              : null;
+
+        if (!allItems) {
+          throw new Error('Invalid response');
+        }
+
+        const myItems = allItems.filter((item) => {
+          const ownerId =
+            item.user?.userId ??
+            item.userId ??
+            item.reporter?.userId;
+
+          return (
+            ownerId != null &&
+            String(ownerId) === String(userId)
+          );
+        });
+
+        if (!controller.signal.aborted) {
+          setItems(myItems);
+        }
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+
+        setError('Unable to load your reports.');
+        setItems([]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchReports();
+
+    return () => controller.abort();
+  }, [userId, refreshKey]);
+
+  // Filter reports
+  const filteredItems = items.filter((item) => {
+    const itemType = String(
+      item.type || ''
+    ).toUpperCase();
+
+    const matchesTab =
+      tab === 'ALL' || itemType === tab;
+
+    const text = [
+      item.name,
+      item.category,
+      item.location,
+      item.status,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    return (
+      matchesTab &&
+      text.includes(search.trim().toLowerCase())
+    );
+  });
+
+  // After item edit
+  const handleItemSaved = () => {
+    setSuccess('Item updated successfully!');
+    setRefreshKey((prev) => prev + 1);
+  };
+
+  // Delete report
+  const handleDelete = async () => {
+    if (
+      deleteItem?.itemId == null ||
+      deleting
+    ) {
+      return;
+    }
+
+    const itemId = deleteItem.itemId;
+
+    setDeleting(true);
+    setDeleteError('');
+    setSuccess('');
+
+    try {
+      await axiosClient.delete(
+        `/items/${encodeURIComponent(itemId)}`
+      );
+
+      setItems((previous) =>
+        previous.filter(
+          (item) =>
+            String(item.itemId) !== String(itemId)
+        )
+      );
+
+      setDeleteItem(null);
+      setSuccess('Item deleted successfully!');
+      setRefreshKey((prev) => prev + 1);
+    } catch (err) {
+      const data = err.response?.data;
+
+      setDeleteError(
+        typeof data === 'string'
+          ? data
+          : data?.message ||
+            'Failed to delete the item.'
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const lostCount = items.filter(
+    (item) =>
+      String(item.type).toUpperCase() === 'LOST'
+  ).length;
+
+  const foundCount = items.filter(
+    (item) =>
+      String(item.type).toUpperCase() === 'FOUND'
+  ).length;
+
+  return (
+    <Box className="findora-fade-in" sx={{ pb: 4 }}>
+      {/* HEADER */}
+
+      <Box
+        display="flex"
+        justifyContent="space-between"
+        alignItems="center"
+        mb={3}
+      >
+        <Box>
+          <Typography
+            variant="h5"
+            fontWeight={800}
+            color={COLORS.dark}
+          >
+            My Reports
+          </Typography>
+
+          <Typography color={COLORS.muted} fontSize={13}>
+            Manage your reported items.
+          </Typography>
+        </Box>
+
+        <Button
+          startIcon={<RefreshRounded />}
+          variant="outlined"
+          disabled={loading || deleting}
+          onClick={() =>
+            setRefreshKey((prev) => prev + 1)
+          }
+        >
+          Refresh
+        </Button>
+      </Box>
+
+      {success && (
+        <Alert
+          severity="success"
+          onClose={() => setSuccess('')}
+          sx={{ mb: 2 }}
+        >
+          {success}
+        </Alert>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteId !== null} onClose={() => setDeleteId(null)}>
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      {/* COUNTS */}
+
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        {[
+          {
+            label: 'Total Reports',
+            value: items.length,
+            bg: '#EEE6FF',
+          },
+          {
+            label: 'Lost Items',
+            value: lostCount,
+            bg: COLORS.lostBg,
+          },
+          {
+            label: 'Found Items',
+            value: foundCount,
+            bg: COLORS.foundBg,
+          },
+        ].map((stat) => (
+          <Card
+            key={stat.label}
+            sx={{
+              p: 2.5,
+              bgcolor: stat.bg,
+              borderRadius: '13px',
+              boxShadow: 'none',
+            }}
+          >
+            <Typography
+              fontSize={25}
+              fontWeight={800}
+              color={COLORS.dark}
+            >
+              {loading || error ? '—' : stat.value}
+            </Typography>
+
+            <Typography
+              fontSize={13}
+              color={COLORS.muted}
+            >
+              {stat.label}
+            </Typography>
+          </Card>
+        ))}
+      </Box>
+
+      {/* SEARCH AND FILTERS */}
+
+      <Card
+        sx={{
+          p: 2,
+          mb: 3,
+          bgcolor: '#FCFAFF',
+          border: `1px solid ${COLORS.border}`,
+          borderRadius: '13px',
+          boxShadow: 'none',
+        }}
+      >
+        <Box
+          display="flex"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={2}
+        >
+          <Tabs
+            value={tab}
+            onChange={(_, value) => setTab(value)}
+          >
+            <Tab value="ALL" label="All" />
+            <Tab value="LOST" label="Lost" />
+            <Tab value="FOUND" label="Found" />
+          </Tabs>
+
+          <TextField
+            size="small"
+            placeholder="Search reports..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            sx={{ width: 250 }}
+          />
+        </Box>
+      </Card>
+
+      {/* REPORT CARDS */}
+
+      {loading ? (
+        <Box textAlign="center" py={7}>
+          <CircularProgress />
+        </Box>
+      ) : (
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns:
+              'repeat(2, minmax(0, 1fr))',
+            gap: 2.5,
+          }}
+        >
+          {filteredItems.map((item) => {
+            const isFound =
+              String(item.type).toUpperCase() ===
+              'FOUND';
+
+            return (
+              <Card
+                key={item.itemId}
+                sx={{
+                  p: 3,
+                  bgcolor: '#FCFAFF',
+                  border: `1px solid ${COLORS.border}`,
+                  borderRadius: '15px',
+                  boxShadow: 'none',
+                }}
+              >
+                {/* DETAILS + PHOTO */}
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: 2,
+                    mb: 2.5,
+                  }}
+                >
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Chip
+                      size="small"
+                      label={isFound ? 'FOUND' : 'LOST'}
+                      sx={{
+                        bgcolor: isFound
+                          ? COLORS.foundBg
+                          : COLORS.lostBg,
+                        color: isFound
+                          ? COLORS.found
+                          : COLORS.lost,
+                        fontWeight: 800,
+                        mb: 1.5,
+                      }}
+                    />
+
+                    <Typography
+                      fontSize={17}
+                      fontWeight={800}
+                      color={COLORS.dark}
+                      sx={{
+                        mb: 1,
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {item.name || 'Unnamed Item'}
+                    </Typography>
+
+                    <Typography
+                      fontSize={13}
+                      color={COLORS.muted}
+                      mb={0.7}
+                    >
+                      {item.category || 'Other'}
+                    </Typography>
+
+                    <Typography
+                      fontSize={13}
+                      color={COLORS.muted}
+                      mb={0.7}
+                    >
+                      {item.location || 'No location'}
+                    </Typography>
+
+                    <Typography
+                      fontSize={12}
+                      color={COLORS.muted}
+                    >
+                      Status: {item.status || 'N/A'}
+                    </Typography>
+                  </Box>
+
+                  <ItemPhoto
+                    imageUrl={item.imageUrl}
+                    name={item.name || 'Item'}
+                  />
+                </Box>
+
+                {/* BUTTONS */}
+
+                <Box display="flex" gap={1.5}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<EditOutlined />}
+                    disabled={item.itemId == null}
+                    onClick={() => setEditItem(item)}
+                    sx={{ borderRadius: '9px' }}
+                  >
+                    Edit
+                  </Button>
+
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="error"
+                    startIcon={<DeleteOutlineRounded />}
+                    disabled={item.itemId == null}
+                    onClick={() => {
+                      setDeleteError('');
+                      setDeleteItem(item);
+                    }}
+                    sx={{ borderRadius: '9px' }}
+                  >
+                    Delete
+                  </Button>
+                </Box>
+              </Card>
+            );
+          })}
+
+          {!error && filteredItems.length === 0 && (
+            <Typography color={COLORS.muted}>
+              No reports found.
+            </Typography>
+          )}
+        </Box>
+      )}
+
+      {/* EDIT POPUP */}
+
+      <EditItemModal
+        open={Boolean(editItem)}
+        item={editItem}
+        onClose={() => setEditItem(null)}
+        onSaved={handleItemSaved}
+      />
+
+      {/* DELETE POPUP */}
+
+      <Dialog
+        open={Boolean(deleteItem)}
+        onClose={() => {
+          if (!deleting) setDeleteItem(null);
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
         <DialogTitle>Delete Item?</DialogTitle>
+
         <DialogContent>
-          <DialogContentText>
-            Are you sure you want to delete this item? This action cannot be undone.
-          </DialogContentText>
+          <Typography>
+            Delete "{deleteItem?.name}" permanently?
+          </Typography>
+
+          {deleteError && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {deleteError}
+            </Alert>
+          )}
         </DialogContent>
+
         <DialogActions>
-          <Button onClick={() => setDeleteId(null)} color="inherit">Cancel</Button>
-          <Button onClick={handleDelete} color="error" variant="contained">Delete</Button>
+          <Button
+            color="inherit"
+            disabled={deleting}
+            onClick={() => setDeleteItem(null)}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            color="error"
+            variant="contained"
+            disabled={deleting}
+            onClick={handleDelete}
+          >
+            {deleting ? 'Deleting...' : 'Delete'}
+          </Button>
         </DialogActions>
       </Dialog>
-
-    </Container>
+    </Box>
   );
 };
 

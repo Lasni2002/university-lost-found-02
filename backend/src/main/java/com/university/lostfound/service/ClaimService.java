@@ -59,4 +59,17 @@ public class ClaimService {
 
         return claimRepository.save(claim);
     }
+
+    public Claim rejectClaim(Long claimId, Long adminId) {
+        Claim claim = claimRepository.findById(claimId)
+                .orElseThrow(() -> new RuntimeException("Claim not found!"));
+
+        User admin = userRepository.findById(adminId)
+                .orElseThrow(() -> new RuntimeException("Admin not found!"));
+
+        claim.setStatus("REJECTED");
+        claim.setReviewedBy(admin);
+
+        return claimRepository.save(claim);
+    }
 }

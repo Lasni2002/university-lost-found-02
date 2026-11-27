@@ -74,4 +74,20 @@ public class ItemService {
         }
         itemRepository.deleteById(id);
     }
+    
+    public Item updateItem(Long id, ItemRequest request) {
+        Item item = itemRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Item not found!"));
+
+        item.setName(request.getName());
+        item.setCategory(request.getCategory());
+        item.setDescription(request.getDescription());
+        item.setBrand(request.getBrand());
+        item.setColor(request.getColor());
+        item.setItemDate(request.getItemDate());
+        item.setLocation(request.getLocation());
+        item.setImageUrl(request.getImageUrl());
+
+        return itemRepository.save(item);
+    }
 }

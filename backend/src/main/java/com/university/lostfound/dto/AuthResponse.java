@@ -11,6 +11,7 @@ public class AuthResponse {
     private Long userId;
     private String fullName;
     private String email;
+    private String phone; // <--- මේක අලුතෙන් එකතු කළා
     private String role;
     private String message;
 }

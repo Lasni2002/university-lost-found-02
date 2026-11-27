@@ -33,6 +33,7 @@ public class AuthService {
                 savedUser.getUserId(),
                 savedUser.getFullName(),
                 savedUser.getEmail(),
+                savedUser.getPhone(), // <--- මේක එකතු කළා
                 savedUser.getRole(),
                 "Registration Successful!"
         );
@@ -50,6 +51,7 @@ public class AuthService {
                 user.getUserId(),
                 user.getFullName(),
                 user.getEmail(),
+                user.getPhone(), // <--- මේක එකතු කළා
                 user.getRole(),
                 "Login Successful!"
         );
