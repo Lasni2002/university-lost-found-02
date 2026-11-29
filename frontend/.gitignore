@@ -22,3 +22,34 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+
+# Uploaded item photos
+backend/uploads/items/
+
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Frontend dependencies and builds
+node_modules/
+dist/
+
+# Backend build files
+target/
+build/
+
+# IDE files
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local configuration containing credentials
+application-local.properties
+application-local.yml
+application-local.yaml
