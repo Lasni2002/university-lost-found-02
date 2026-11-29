@@ -1,16 +1,92 @@
-# React + Vite
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+# 💜 Findora – Campus Lost & Found System
 
-Currently, two official plugins are available:
+Findora is a full-stack web application designed to help
+university students report, search for, and recover lost
+belongings through a simple and user-friendly platform.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 🚀 Features
 
-## React Compiler
+### Student Features
+- User Registration and Login
+- Report Lost and Found Items
+- Upload Item Images
+- Browse and Search Items
+- View Item Details
+- Submit Ownership Claims
+- Edit and Manage Reported Items
+- Update Profile and Change Password
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Admin Features
+- Admin Dashboard
+- View and Manage Reported Items
+- Review Pending Ownership Claims
+- Approve or Reject Claims
+- Delete Reported Items
 
-## Expanding the ESLint configuration
+## 🛠️ Tech Stack
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+**Frontend**
+- React.js
+- Vite
+- Material UI
+- JavaScript
+- Axios
+
+**Backend**
+- Java
+- Spring Boot
+- REST APIs
+
+**Database**
+- PostgreSQL
+
+## 🧪 Testing
+
+The main application functionalities have been
+tested manually, including:
+
+- Authentication
+- Item Reporting and Image Upload
+- Search and Item Management
+- Ownership Claim Submission
+- Admin Claim Approval and Rejection
+- Profile Management
+
+## 💻 Running Locally
+
+1. Clone the repository.
+2. Configure the PostgreSQL database.
+3. Configure the Spring Boot backend using your
+   own local credentials.
+4. Start the backend application.
+5. Open the frontend directory.
+6. Install dependencies:
+
+   npm install
+
+7. Start the frontend:
+
+   npm run dev
+
+8. Open the local URL displayed in the terminal.
+
+Note: Uploaded images are stored locally in
+backend/uploads/items/ and are not included
+in the Git repository.
+
+## 📸 Project Screenshots
+
+Screenshots of the main application features
+can be added here.
+
+## 🎯 Project Objective
+
+To provide a centralized platform that simplifies
+lost and found item management within university
+campuses.
+
+## 📌 Project Status
+
+Core development and manual testing completed.
+Automated testing is planned as a future improvement.
