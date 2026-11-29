@@ -1,0 +1,205 @@
+
+/* ====================================================
+   FINDORA - CAMPUS LOST & FOUND
+   Global Base Styles
+   Desktop Web Application
+==================================================== */
+
+/* =========================
+   ROOT CONFIGURATION
+========================= */
+
+:root {
+  font-family:
+    'Inter',
+    'Segoe UI',
+    'Roboto',
+    Arial,
+    sans-serif;
+
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+
+  color-scheme: light;
+
+  color: #24213A;
+  background-color: #F8F7FC;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Legacy CSS variable compatibility */
+
+  --text: #77738A;
+  --text-h: #24213A;
+  --bg: #F8F7FC;
+  --border: #EAE6F2;
+
+  --code-bg: #F4F0FF;
+
+  --accent: #7155D9;
+  --accent-bg: rgba(113, 85, 217, 0.10);
+  --accent-border: rgba(113, 85, 217, 0.35);
+
+  --social-bg: #F4F0FF;
+
+  --shadow:
+    0 4px 20px rgba(36, 33, 58, 0.06);
+
+  --sans:
+    'Inter', 'Segoe UI', 'Roboto', sans-serif;
+
+  --heading:
+    'Inter', 'Segoe UI', 'Roboto', sans-serif;
+
+  --mono:
+    'Consolas', 'Courier New', monospace;
+}
+
+/* =========================
+   GLOBAL BOX MODEL
+========================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* =========================
+   HTML CONFIGURATION
+========================= */
+
+html {
+  width: 100%;
+  min-height: 100%;
+
+  margin: 0;
+  padding: 0;
+
+  scroll-behavior: smooth;
+}
+
+/* =========================
+   BODY CONFIGURATION
+========================= */
+
+body {
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 0;
+
+  background-color: #F8F7FC;
+  color: #24213A;
+
+  font-family: var(--sans);
+
+  overflow-x: hidden;
+}
+
+/* =========================
+   REACT ROOT CONTAINER
+========================= */
+
+#root {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 0;
+
+  text-align: left;
+
+  border: none;
+
+  display: block;
+}
+
+/* =========================
+   MEDIA ELEMENTS
+========================= */
+
+img,
+video {
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+/* =========================
+   FORM ELEMENTS
+========================= */
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* =========================
+   ACCESSIBLE FOCUS
+========================= */
+
+:focus-visible {
+  outline: 2px solid #7155D9;
+  outline-offset: 3px;
+}
+
+/* =========================
+   TEXT RENDERING
+========================= */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  overflow-wrap: break-word;
+}
+
+p {
+  overflow-wrap: break-word;
+}
+
+/* =========================
+   CODE ELEMENTS
+========================= */
+
+code,
+pre {
+  font-family: var(--mono);
+}
+
+code {
+  font-size: 0.9em;
+}
+
+/* =========================
+   SCROLL BEHAVIOR
+========================= */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
